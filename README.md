@@ -1,37 +1,40 @@
-# Sail Research for Magpie
+# ![Sail Research 图标](./icon.png) Sail Research for Magpie
 
-从 GitHub 安装 v1.0.0，然后用 Sail API Key 登录。
+在 Magpie 里用自己的 Sail API Key 调用 Kimi、DeepSeek、GLM 等模型。插件负责提交和轮询 Sail 的 Flex 后台任务，让通常只会发送一次请求、等待一次回复的聊天客户端也能使用 Flex。
+
+[Sail Research 官网](https://www.sailresearch.com/) · [控制台](https://app.sailresearch.com/) · [官方文档](https://docs.sailresearch.com/) · [模型与价格](https://docs.sailresearch.com/pricing.md)
+
+## 和自定义供应商有什么区别？
+
+如果只想调用 Sail 的前台聊天接口，在 Magpie 的自定义供应商里填写兼容地址和 API Key 就可以。这个插件适合以下用法：
+
+- **用 Flex 跑可以等的任务。** 插件逐条提交后台 Responses 请求，用返回的 ID 查询进度，再把结果交给客户端。开启流式输出时，正文会在 Sail 完成任务后以流式事件回放，因此看到第一个字之前可能要等一段时间。
+- **给同一模型指定不同档位。** 例如，把 Kimi 的 ASAP 和 Flex 分别加到路由组，交互对话选 ASAP，后台任务选 Flex。两个成员共用同一套 Sail 凭据，插件会把所选档位写进发给 Sail 的请求。
+- **在 Magpie 里看余额走势。** 插件查询 Sail 余额，由 Magpie 根据历次采样绘图。Sail 返回组织或账号标识时，插件把标识交给 Magpie，用于归并同一账号的多个 Key。
+
+## 安装
+
+先在 Sail 控制台创建 API Key，再执行以下命令，在 Magpie 的登录提示中输入 Key。
 
 ```sh
 magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.0'
 magpie plugin login sail-research
 ```
 
-如果已经克隆仓库，也可以在仓库根目录安装。
+## 选择服务档位
+
+供应商设置里的初始档位是 **Flex**。选择普通模型时，请求里的 `service_tier` 优先；省略或传 `auto` 时使用设置值，传 `default` 时使用 ASAP。Qwen3.6-35B-A3B 仅支持 Flex。
+
+要固定档位，在模型选择器里选带 ASAP、Balanced 或 Flex 前缀的条目。固定档位优先于请求和设置。例如，下面的路由组包含同一个 Kimi 模型的两个档位：
 
 ```sh
-magpie plugin add "$PWD"
-magpie plugin login sail-research
+magpie group add sail-mix models=sail-research/moonshotai/Kimi-K3.1-Pro:asap,sail-research/moonshotai/Kimi-K3.1-Pro:flex
 ```
 
-从旧版 `sail-managed` 升级时，用已有的 Sail Key 登录新供应商，并将路由组里的旧模型引用改为 `sail-research/…`。
+## 安全与数据处理
 
-## 服务档位
+**Flex 要求在 Sail 保存响应。** 为了按 ID 取回结果，插件会发送 `background: true` 和 `store: true`，即使客户端显式传了 `store: false`。如果你的数据要求禁止服务端保存响应，请避开 Flex，包括默认设置下的普通模型。ASAP 和 Balanced 会透传 `store: false`；实际数据保留规则由 Sail 决定。
 
-供应商设置页可选 Flex（初始默认值）、Balanced 或 ASAP。普通模型按请求的 `service_tier` 选档，省略或传 `auto` 时使用插件设置。`default` 对应 Sail 的 ASAP。Qwen3.6-35B-A3B 仅提供 Flex。
+插件从 Magpie 的凭据接口取得当前账号的 API Key，用它向 `https://api.sailresearch.com` 发送推理请求和余额查询。推理请求包含客户端交给模型的消息、附件内容和工具参数（如有）。插件拒绝 HTTP 重定向，源码中没有遥测上报，也没有自行把 Key 或对话写入文件的逻辑。Magpie 自身的凭据保存和请求历史由宿主管理。
 
-插件通过 Magpie 的模型字段 `serviceTiers` 声明可用档位。在 Magpie 0.1.5519 上，网关的 `/v1/models` 会列出固定档位的模型 ID，普通模型的条目可能省略 `service_tiers`。
-
-在 Magpie 路由组模型选择器中，可将同一个模型的不同档位作为独立成员添加。例如：
-
-```sh
-magpie group add sail-mix models=sail-research/moonshotai/Kimi-K3.1-Pro:flex,sail-research/moonshotai/Kimi-K3.1-Pro:balanced
-```
-
-带后缀的模型固定使用该档位，优先于请求参数和设置。插件发送时会还原 Sail 模型 ID。
-
-普通模型通过 Responses 接入，Magpie 将 Chat Completions 和 Messages 请求转换为 Responses。固定 ASAP 和 Balanced 的模型另支持两个协议的原生转发。Flex 逐条提交后台 Responses 请求并轮询，流式客户端在完成后收到回放。Flex 固定发送 `background: true` 和 `store: true`，覆盖客户端传入或 Magpie 协议转换生成的 `store: false`，以便轮询已保存的响应。ASAP 和 Balanced 会将 `store: false` 传给 Sail。Sail 接受该兼容参数，处理请求时仍可能临时保存数据。
-
-余额卡使用 Magpie 的余额历史记录，至少两次有效采样后显示走势。旧版自动组批实现保存在 `codex/batch` 分支。
-
-[官方模型和档位](https://docs.sailresearch.com/pricing.md)
+[请求转发与档位处理](./provider.js) · [认证与余额查询](./api.js) · [协议转换中间件](./storage.middleware.js) · [MIT 许可证](./LICENSE)
