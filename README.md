@@ -23,7 +23,7 @@ magpie group add sail-mix models=sail-research/moonshotai/Kimi-K3.1-Pro:flex,sai
 
 带后缀的模型固定使用该档位，优先于请求参数和设置。插件发送时会还原 Sail 模型 ID。
 
-普通模型通过 Responses 接入，Magpie 将 Chat Completions 和 Messages 请求转换为 Responses。固定 ASAP 和 Balanced 的模型另支持两个协议的原生转发。Flex 逐条提交后台 Responses 请求并轮询，流式客户端在完成后收到回放。Sail 会保存响应，插件拒绝显式要求 `store: false` 的请求。
+普通模型通过 Responses 接入，Magpie 将 Chat Completions 和 Messages 请求转换为 Responses。固定 ASAP 和 Balanced 的模型另支持两个协议的原生转发。Flex 逐条提交后台 Responses 请求并轮询，流式客户端在完成后收到回放。Flex 固定发送 `background: true` 和 `store: true`，覆盖客户端传入或 Magpie 协议转换生成的 `store: false`，以便轮询已保存的响应。ASAP 和 Balanced 会将 `store: false` 传给 Sail。Sail 接受该兼容参数，处理请求时仍可能临时保存数据。
 
 余额卡使用 Magpie 的余额历史记录，至少两次有效采样后显示走势。旧版自动组批实现保存在 `codex/batch` 分支。
 
