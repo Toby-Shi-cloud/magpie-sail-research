@@ -19,7 +19,7 @@ A custom provider with Sail’s API URL and your key is enough for foreground ch
 Create an API key in the Sail console. Run these commands and enter the key at Magpie’s login prompt.
 
 ```sh
-magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.0'
+magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.1'
 magpie plugin login sail-research
 ```
 

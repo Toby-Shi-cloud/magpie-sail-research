@@ -19,7 +19,7 @@
 先在 Sail 控制台创建 API Key，再执行以下命令，在 Magpie 的登录提示中输入 Key。
 
 ```sh
-magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.0'
+magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.1'
 magpie plugin login sail-research
 ```
 
