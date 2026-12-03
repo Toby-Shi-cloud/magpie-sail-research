@@ -1,40 +1,42 @@
-# ![Sail Research 图标](./icon.png) Sail Research for Magpie
+# ![Sail Research icon](./icon.png) Sail Research for Magpie
 
-在 Magpie 里用自己的 Sail API Key 调用 Kimi、DeepSeek、GLM 等模型。插件负责提交和轮询 Sail 的 Flex 后台任务，让通常只会发送一次请求、等待一次回复的聊天客户端也能使用 Flex。
+English · [简体中文](./README.zh-CN.md)
 
-[Sail Research 官网](https://www.sailresearch.com/) · [控制台](https://app.sailresearch.com/) · [官方文档](https://docs.sailresearch.com/) · [模型与价格](https://docs.sailresearch.com/pricing)
+Use your Sail API key to run Kimi, DeepSeek, GLM and other models in Magpie. The plugin submits and polls Sail Flex jobs so chat clients can use background inference through a normal request.
 
-## 和自定义供应商有什么区别？
+[Sail Research](https://www.sailresearch.com/) · [Console](https://app.sailresearch.com/) · [Documentation](https://docs.sailresearch.com/) · [Models and pricing](https://docs.sailresearch.com/pricing)
 
-如果只想调用 Sail 的前台聊天接口，在 Magpie 的自定义供应商里填写兼容地址和 API Key 就可以。这个插件适合以下用法：
+## When to use the plugin
 
-- **用 Flex 跑可以等的任务。** 插件逐条提交后台 Responses 请求，用返回的 ID 查询进度，再把结果交给客户端。开启流式输出时，正文会在 Sail 完成任务后以流式事件回放，因此看到第一个字之前可能要等一段时间。
-- **给同一模型指定不同档位。** 例如，把 Kimi 的 ASAP 和 Flex 分别加到路由组，交互对话选 ASAP，后台任务选 Flex。两个成员共用同一套 Sail 凭据，插件会把所选档位写进发给 Sail 的请求。
-- **在 Magpie 里看余额走势。** 插件查询 Sail 余额，由 Magpie 根据历次采样绘图。Sail 返回组织或账号标识时，插件把标识交给 Magpie，用于归并同一账号的多个 Key。
+A custom provider with Sail’s API URL and your key is enough for foreground chat. The plugin adds:
 
-## 安装
+- **Flex for work that can wait.** It submits each request as a background Responses job and polls by ID. For streaming clients, it replays the output as events once Sail finishes. The first text arrives after the job completes.
+- **Service tiers in routing groups.** Add Kimi ASAP and Kimi Flex as separate members with the same Sail credentials. Choose ASAP for interactive conversations or Flex for background work.
+- **Balance history.** The plugin retrieves the balance, and Magpie plots successive readings. When Sail supplies an organization or account identifier, the plugin passes it to Magpie so it can group keys for the same account.
 
-先在 Sail 控制台创建 API Key，再执行以下命令，在 Magpie 的登录提示中输入 Key。
+## Installation
+
+Create an API key in the Sail console. Run these commands and enter the key at Magpie’s login prompt.
 
 ```sh
 magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.0'
 magpie plugin login sail-research
 ```
 
-## 选择服务档位
+## Choosing a service tier
 
-供应商设置里的初始档位是 **Flex**。选择普通模型时，请求里的 `service_tier` 优先；省略或传 `auto` 时使用设置值，传 `default` 时使用 ASAP。Qwen3.6-35B-A3B 仅支持 Flex。
+The initial provider setting is **Flex**. For a model without a pinned tier, an explicit `service_tier` takes precedence. Omitting it or sending `auto` uses the configured tier. Sending `default` selects ASAP. Qwen3.6-35B-A3B supports Flex only.
 
-要固定档位，在模型选择器里选带 ASAP、Balanced 或 Flex 前缀的条目。固定档位优先于请求和设置。例如，下面的路由组包含同一个 Kimi 模型的两个档位：
+To pin a tier, select an entry whose name starts with ASAP, Balanced or Flex. Its tier takes precedence over both the request and the provider setting. For example, this routing group includes two tiers of the same Kimi model:
 
 ```sh
 magpie group add sail-mix models=sail-research/moonshotai/Kimi-K3.1-Pro:asap,sail-research/moonshotai/Kimi-K3.1-Pro:flex
 ```
 
-## 安全与数据处理
+## Security and data handling
 
-**Flex 要求在 Sail 保存响应。** 为了按 ID 取回结果，插件会发送 `background: true` 和 `store: true`，即使客户端显式传了 `store: false`。如果你的数据要求禁止服务端保存响应，请避开 Flex，包括默认设置下的普通模型。ASAP 和 Balanced 会透传 `store: false`；实际数据保留规则由 Sail 决定。
+**Flex stores the response at Sail.** To retrieve it by ID, the plugin sends `background: true` and `store: true`, overriding an explicit `store: false` from the client. If your data policy prohibits server-side response storage, avoid Flex, including unpinned models while Flex is the default. ASAP and Balanced forward `store: false` to Sail. Sail determines the actual retention policy.
 
-插件从 Magpie 的凭据接口取得当前账号的 API Key，用它向 `https://api.sailresearch.com` 发送推理请求和余额查询。推理请求包含客户端交给模型的消息、附件内容和工具参数（如有）。插件拒绝 HTTP 重定向，源码中没有遥测上报，也没有自行把 Key 或对话写入文件的逻辑。Magpie 自身的凭据保存和请求历史由宿主管理。
+The plugin gets the current account’s key from Magpie’s credential interface and sends inference requests and balance queries to `https://api.sailresearch.com`. Inference requests include the messages, attachment content and tool arguments supplied to the model. The plugin rejects HTTP redirects. Its code does not send telemetry or write keys or conversations to files. Magpie manages its own credential storage and request history.
 
-[请求转发与档位处理](./provider.js) · [认证与余额查询](./api.js) · [协议转换中间件](./storage.middleware.js) · [MIT 许可证](./LICENSE)
+[Request forwarding and tier selection](./provider.js) · [Authentication and balance queries](./api.js) · [Protocol middleware](./storage.middleware.js) · [MIT license](./LICENSE)

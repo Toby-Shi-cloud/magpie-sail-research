@@ -41,14 +41,14 @@ export async function poll(key, path, first, signal, onProgress) {
     result = await json(key, path, undefined, signal)
     delay = Math.min(10000, delay * 1.5)
   }
-  if (!['completed','incomplete'].includes(result.status)) throw failure(result.error || ('Sail 状态 ' + result.status))
+  if (!['completed','incomplete'].includes(result.status)) throw failure(result.error || ('Sail status / Sail 状态 ' + result.status))
   return result
 }
 export async function usage(getAuth, provider, {signal} = {}) {
   const {key} = await getAuth()
   const data = await json(key, '/v2/usage/summary?range=24h', undefined, signal)
   const usd = cents => '$' + (cents / 100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6})
-  const balance = data.balance_unavailable || !Number.isFinite(data.balance) ? '余额暂不可用' : usd(data.balance)
+  const balance = data.balance_unavailable || !Number.isFinite(data.balance) ? 'Balance unavailable / 余额暂不可用' : usd(data.balance)
   // Sail's organization id is shared by keys from the same organization. Keep
   // it only when the API actually provides one, so unrelated keys stay apart.
   const user = [

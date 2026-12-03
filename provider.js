@@ -19,12 +19,12 @@ export default async function sail(input, options) {
   const settings = {...manifest.magpie.options,...options}
   const tiers = ['asap','balanced','flex']
   const defaultTier = ['adaptive','batch'].includes(settings.mode) ? 'flex' : settings.mode
-  if (!tiers.includes(defaultTier)) throw Error('Sail 默认档位无效')
+  if (!tiers.includes(defaultTier)) throw Error('Invalid default Sail tier / Sail 默认档位无效')
   const catalog = {}
   const routes = new Map()
   for (const [model,name] of Object.entries(models)) {
     const available = model === 'Qwen/Qwen3.6-35B-A3B' ? ['flex'] : tiers
-    catalog[model] = {name:'默认 · '+name,serviceTiers:available}
+    catalog[model] = {name:name,serviceTiers:available}
     routes.set(model,{model,available})
     for (const tier of available) {
       const alias = model + ':' + tier
@@ -45,14 +45,14 @@ export default async function sail(input, options) {
     auth:{provider:id,methods:[{type:'api',label:'Sail Research API Key'}],usage,
       async loader(getAuth) {
         const {key} = await getAuth()
-        if (!key) throw Error('请在供应商页登录 Sail Research')
+        if (!key) throw Error('Sign in to Sail Research on the Providers page / 请在供应商页登录 Sail Research')
         return {apiKey:key,baseURL:origin+'/v1',async fetch(url,init) {
           try {
             const path = new URL(url).pathname
-            if (init.method !== 'POST') throw failure('Sail 只支持 POST',400)
+            if (init.method !== 'POST') throw failure('Sail requires POST / Sail 只支持 POST',400)
             const params = JSON.parse(init.body)
             const route = routes.get(params.model)
-            if (!route) throw failure('未知 Sail 模型',400)
+            if (!route) throw failure('Unknown Sail model / 未知 Sail 模型',400)
             params.model = route.model
             let requested = params.service_tier
             const marker = 'magpie-sail-storage/'
@@ -82,9 +82,9 @@ export default async function sail(input, options) {
               requested = route.available.length === 1 ? route.available[0] : defaultTier
             }
             const tier = route.tier ?? (requested === 'default' ? 'asap' : requested)
-            if (!route.available.includes(tier)) throw failure('该模型不支持服务档位 '+tier,400)
+            if (!route.available.includes(tier)) throw failure('Unsupported tier for this model / 该模型不支持服务档位 '+tier,400)
             if (!['/v1/responses','/v1/messages','/v1/chat/completions'].includes(path) ||
-                (tier === 'flex' && path !== '/v1/responses')) throw failure('该档位不支持此接口',400)
+                (tier === 'flex' && path !== '/v1/responses')) throw failure('Unsupported endpoint for this tier / 该档位不支持此接口',400)
             if (tier !== 'flex') {
               const upstreamHeaders = headers(key)
               if (path === '/v1/messages') {
@@ -101,7 +101,7 @@ export default async function sail(input, options) {
             const signal = init.signal ? AbortSignal.any([init.signal,controller.signal]) : controller.signal
             async function flex() {
               const first = await json(key,'/v1/responses',{...payload,background:true,store:true,service_tier:'flex'},signal)
-              if (!first.id) throw failure('Sail 未返回响应 ID')
+              if (!first.id) throw failure('Sail returned no response ID / Sail 未返回响应 ID')
               return poll(key,'/v1/responses/'+encodeURIComponent(first.id),first,signal)
             }
             const result = flex()
