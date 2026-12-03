@@ -1,6 +1,13 @@
 # Sail Research for Magpie
 
-安装并登录（在本仓库根目录执行）：
+从 GitHub 安装 v1.0.0，然后用 Sail API Key 登录。
+
+```sh
+magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.0'
+magpie plugin login sail-research
+```
+
+如果已经克隆仓库，也可以在仓库根目录安装。
 
 ```sh
 magpie plugin add "$PWD"
