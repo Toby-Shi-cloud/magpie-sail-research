@@ -2,7 +2,7 @@
 
 在 Magpie 里用自己的 Sail API Key 调用 Kimi、DeepSeek、GLM 等模型。插件负责提交和轮询 Sail 的 Flex 后台任务，让通常只会发送一次请求、等待一次回复的聊天客户端也能使用 Flex。
 
-[Sail Research 官网](https://www.sailresearch.com/) · [控制台](https://app.sailresearch.com/) · [官方文档](https://docs.sailresearch.com/) · [模型与价格](https://docs.sailresearch.com/pricing.md)
+[Sail Research 官网](https://www.sailresearch.com/) · [控制台](https://app.sailresearch.com/) · [官方文档](https://docs.sailresearch.com/) · [模型与价格](https://docs.sailresearch.com/pricing)
 
 ## 和自定义供应商有什么区别？
 
