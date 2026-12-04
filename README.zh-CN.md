@@ -14,12 +14,18 @@
 - **给同一模型指定不同档位。** 例如，把 Kimi 的 ASAP 和 Flex 分别加到路由组，交互对话选 ASAP，后台任务选 Flex。两个成员共用同一套 Sail 凭据，插件会把所选档位写进发给 Sail 的请求。
 - **在 Magpie 里看余额走势。** 插件查询 Sail 余额，由 Magpie 根据历次采样绘图。Sail 返回组织或账号标识时，插件把标识交给 Magpie，用于归并同一账号的多个 Key。
 
+## 模型价格
+
+Magpie 的模型目录可以显示 Sail 公布的输入、缓存命中输入和输出单价，单位为美元／百万 token。固定档位的条目显示对应档位的价格，普通模型显示设置中默认档位的价格。仅支持 Flex 的模型始终显示 Flex 价格。
+
+在 Magpie 0.1.5629 上测试 Kimi K3.1 Pro 时，请求账本正确记录了实际档位，但相同 token 用量的 ASAP、Balanced 和 Flex 请求显示了相同的预估费用。请求中指定档位和直接选择固定档位模型都有此现象。实际扣费以 Sail 账单为准。
+
 ## 安装
 
 先在 Sail 控制台创建 API Key，再执行以下命令，在 Magpie 的登录提示中输入 Key。
 
 ```sh
-magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.1'
+magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.2'
 magpie plugin login sail-research
 ```
 

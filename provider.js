@@ -3,16 +3,29 @@ import {origin,headers,json,poll,usage,failure} from './api.js'
 import {replay} from './stream.js'
 
 const id = 'sail-research'
+// USD per million tokens: https://docs.sailresearch.com/pricing
+function cost(input, cached, output) {
+  return {input,output,cache:{read:cached}}
+}
 const models = {
-  'deepseek-ai/DeepSeek-V4.1-Flash-1017':'DeepSeek V4.1 Flash',
-  'deepseek-ai/DeepSeek-V4-Flash-0731':'DeepSeek V4 Flash',
-  'moonshotai/Kimi-K3.1-Pro':'Kimi K3.1 Pro',
-  'zai-org/GLM-5.3':'GLM 5.3',
-  'zai-org/GLM-5.3-Flash':'GLM 5.3 Flash',
-  'google/gemma-4-31B-it':'Gemma 4 31B',
-  'nvidia/Gemma-4-31B-IT-NVFP4':'Gemma 4 31B NVFP4',
-  'google/gemma-4-12B-it':'Gemma 4 12B',
-  'Qwen/Qwen3.6-35B-A3B':'Qwen3.6 35B-A3B',
+  'deepseek-ai/DeepSeek-V4.1-Flash-1017': {name:'DeepSeek V4.1 Flash',
+    prices:{asap:cost(0.09,0.006,0.30), balanced:cost(0.07,0.005,0.22), flex:cost(0.05,0.004,0.15)}},
+  'deepseek-ai/DeepSeek-V4-Flash-0731': {name:'DeepSeek V4 Flash',
+    prices:{asap:cost(0.09,0.02,0.18), balanced:cost(0.07,0.02,0.14), flex:cost(0.05,0.01,0.09)}},
+  'moonshotai/Kimi-K3.1-Pro': {name:'Kimi K3.1 Pro',
+    prices:{asap:cost(1.50,0.20,10.00), balanced:cost(1.20,0.15,8.00), flex:cost(0.70,0.10,6.00)}},
+  'zai-org/GLM-5.3': {name:'GLM 5.3',
+    prices:{asap:cost(0.98,0.18,3.08), balanced:cost(0.50,0.12,2.50), flex:cost(0.40,0.08,1.80)}},
+  'zai-org/GLM-5.3-Flash': {name:'GLM 5.3 Flash',
+    prices:{asap:cost(0.11,0.02,0.35), balanced:cost(0.08,0.02,0.28), flex:cost(0.05,0.01,0.18)}},
+  'google/gemma-4-31B-it': {name:'Gemma 4 31B',
+    prices:{asap:cost(0.40,0.20,0.60), balanced:cost(0.12,0.08,0.60), flex:cost(0.06,0.02,0.30)}},
+  'nvidia/Gemma-4-31B-IT-NVFP4': {name:'Gemma 4 31B NVFP4',
+    prices:{asap:cost(0.14,0.07,0.40), balanced:cost(0.11,0.06,0.32), flex:cost(0.07,0.04,0.20)}},
+  'google/gemma-4-12B-it': {name:'Gemma 4 12B',
+    prices:{asap:cost(0.30,0.15,2.00), balanced:cost(0.10,0.07,2.00), flex:cost(0.05,0.02,1.00)}},
+  'Qwen/Qwen3.6-35B-A3B': {name:'Qwen3.6 35B-A3B',
+    prices:{flex:cost(0.05,0.02,0.40)}},
 }
 const tierNames = {asap:'ASAP',balanced:'Balanced',flex:'Flex'}
 export default async function sail(input, options) {
@@ -22,9 +35,9 @@ export default async function sail(input, options) {
   if (!tiers.includes(defaultTier)) throw Error('Invalid default Sail tier / Sail 默认档位无效')
   const catalog = {}
   const routes = new Map()
-  for (const [model,name] of Object.entries(models)) {
-    const available = model === 'Qwen/Qwen3.6-35B-A3B' ? ['flex'] : tiers
-    catalog[model] = {name:name,serviceTiers:available}
+  for (const [model,{name,prices}] of Object.entries(models)) {
+    const available = Object.keys(prices)
+    catalog[model] = {name,serviceTiers:available,cost:prices[defaultTier] ?? prices.flex}
     routes.set(model,{model,available})
     for (const tier of available) {
       const alias = model + ':' + tier
@@ -32,7 +45,7 @@ export default async function sail(input, options) {
       // before Magpie has seen the request's tier.
       // Magpie compares the last path component of the catalog name to the served model.
       const listedName = tierNames[tier]+'/'+model.slice(model.lastIndexOf('/')+1)
-      catalog[alias] = {name:listedName,serviceTiers:[tier],
+      catalog[alias] = {name:listedName,serviceTiers:[tier],cost:prices[tier],
         also:tier === 'flex' ? [] : ['@ai-sdk/openai-compatible','@ai-sdk/anthropic']}
       routes.set(alias,{model,available,tier})
     }
