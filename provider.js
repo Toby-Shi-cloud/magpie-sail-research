@@ -2,61 +2,38 @@ import manifest from './package.json' with {type:'json'}
 import {origin,headers,json,poll,usage,failure} from './api.js'
 import {replay} from './stream.js'
 
+import {catalog,listModels} from './catalog.js'
+
 const id = 'sail-research'
-// USD per million tokens: https://docs.sailresearch.com/pricing
-function cost(input, cached, output) {
-  return {input,output,cache:{read:cached}}
-}
-const models = {
-  'deepseek-ai/DeepSeek-V4.1-Flash-1017': {name:'DeepSeek V4.1 Flash',
-    prices:{asap:cost(0.09,0.006,0.30), balanced:cost(0.07,0.005,0.22), flex:cost(0.05,0.004,0.15)}},
-  'deepseek-ai/DeepSeek-V4-Flash-0731': {name:'DeepSeek V4 Flash',
-    prices:{asap:cost(0.09,0.02,0.18), balanced:cost(0.07,0.02,0.14), flex:cost(0.05,0.01,0.09)}},
-  'moonshotai/Kimi-K3.1-Pro': {name:'Kimi K3.1 Pro',
-    prices:{asap:cost(1.50,0.20,10.00), balanced:cost(1.20,0.15,8.00), flex:cost(0.70,0.10,6.00)}},
-  'zai-org/GLM-5.3': {name:'GLM 5.3',
-    prices:{asap:cost(0.98,0.18,3.08), balanced:cost(0.50,0.12,2.50), flex:cost(0.40,0.08,1.80)}},
-  'zai-org/GLM-5.3-Flash': {name:'GLM 5.3 Flash',
-    prices:{asap:cost(0.11,0.02,0.35), balanced:cost(0.08,0.02,0.28), flex:cost(0.05,0.01,0.18)}},
-  'google/gemma-4-31B-it': {name:'Gemma 4 31B',
-    prices:{asap:cost(0.40,0.20,0.60), balanced:cost(0.12,0.08,0.60), flex:cost(0.06,0.02,0.30)}},
-  'nvidia/Gemma-4-31B-IT-NVFP4': {name:'Gemma 4 31B NVFP4',
-    prices:{asap:cost(0.14,0.07,0.40), balanced:cost(0.11,0.06,0.32), flex:cost(0.07,0.04,0.20)}},
-  'google/gemma-4-12B-it': {name:'Gemma 4 12B',
-    prices:{asap:cost(0.30,0.15,2.00), balanced:cost(0.10,0.07,2.00), flex:cost(0.05,0.02,1.00)}},
-  'Qwen/Qwen3.6-35B-A3B': {name:'Qwen3.6 35B-A3B',
-    prices:{flex:cost(0.05,0.02,0.40)}},
-}
-const tierNames = {asap:'ASAP',balanced:'Balanced',flex:'Flex'}
 export default async function sail(input, options) {
   const settings = {...manifest.magpie.options,...options}
   const tiers = ['asap','balanced','flex']
   const defaultTier = ['adaptive','batch'].includes(settings.mode) ? 'flex' : settings.mode
   if (!tiers.includes(defaultTier)) throw Error('Invalid default Sail tier / Sail 默认档位无效')
-  const catalog = {}
-  const routes = new Map()
-  for (const [model,{name,prices}] of Object.entries(models)) {
-    const available = Object.keys(prices)
-    catalog[model] = {name,serviceTiers:available,cost:prices[defaultTier] ?? prices.flex}
-    routes.set(model,{model,available})
-    for (const tier of available) {
-      const alias = model + ':' + tier
-      // Only a fixed foreground model can promise native Chat and Messages
-      // before Magpie has seen the request's tier.
-      // Magpie compares the last path component of the catalog name to the served model.
-      const listedName = tierNames[tier]+'/'+model.slice(model.lastIndexOf('/')+1)
-      catalog[alias] = {name:listedName,serviceTiers:[tier],cost:prices[tier],
-        also:tier === 'flex' ? [] : ['@ai-sdk/openai-compatible','@ai-sdk/anthropic']}
-      routes.set(alias,{model,available,tier})
-    }
-  }
+  const fallback = catalog(defaultTier)
+  // A signed-in loader can outlive a catalog refresh.
+  const active = new Map()
   return {
+    provider:{id,async models(provider,{auth,signal}) {
+      if (!auth?.key) return provider.models
+      try {
+        const entries = catalog(defaultTier,await listModels(auth.key,signal))
+        signal?.throwIfAborted()
+        active.set(auth.key,entries)
+        return entries
+      } catch (error) {
+        if (signal?.aborted) throw error
+        // Tell Magpie to retain its last successful per-account catalog.
+        return {...fallback,[Symbol.for('magpie.fellBack')]:true,
+          [Symbol.for('magpie.fellBackWhy')]:error.message}
+      }
+    }},
     config(cfg) {
       cfg.provider ??= {}
-      cfg.provider[id] = {name:'Sail Research',npm:'@ai-sdk/openai',api:origin+'/v1',models:catalog}
+      cfg.provider[id] = {name:'Sail Research',npm:'@ai-sdk/openai',api:origin+'/v1',models:fallback}
     },
     auth:{provider:id,methods:[{type:'api',label:'Sail Research API Key'}],usage,
-      async loader(getAuth) {
+      async loader(getAuth,provider) {
         const {key} = await getAuth()
         if (!key) throw Error('Sign in to Sail Research on the Providers page / 请在供应商页登录 Sail Research')
         return {apiKey:key,baseURL:origin+'/v1',async fetch(url,init) {
@@ -64,7 +41,11 @@ export default async function sail(input, options) {
             const path = new URL(url).pathname
             if (init.method !== 'POST') throw failure('Sail requires POST / Sail 只支持 POST',400)
             const params = JSON.parse(init.body)
-            const route = routes.get(params.model)
+            const [model,pinned,...extra] = String(params.model).split(':')
+            const entries = active.get(key) ?? provider?.models ?? fallback
+            const available = entries[model]?.serviceTiers
+            const route = available && !extra.length && (pinned === undefined || available.includes(pinned))
+              ? {model,available,tier:pinned} : null
             if (!route) throw failure('Unknown Sail model / 未知 Sail 模型',400)
             params.model = route.model
             let requested = params.service_tier
@@ -92,7 +73,7 @@ export default async function sail(input, options) {
               else params.prompt_cache_key = originalKey
             }
             if (requested == null || requested === 'auto') {
-              requested = route.available.length === 1 ? route.available[0] : defaultTier
+              requested = available.includes(defaultTier) ? defaultTier : available[0]
             }
             const tier = route.tier ?? (requested === 'default' ? 'asap' : requested)
             if (!route.available.includes(tier)) throw failure('Unsupported tier for this model / 该模型不支持服务档位 '+tier,400)

@@ -1,0 +1,14 @@
+{
+  "deepseek-ai/DeepSeek-V4.1-Flash-1214": {"asap":{"input":0.09,"output":0.3,"cache":{"read":0.006}},"balanced":{"input":0.07,"output":0.22,"cache":{"read":0.005}},"flex":{"input":0.05,"output":0.15,"cache":{"read":0}}},
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017": {"asap":{"input":0.09,"output":0.3,"cache":{"read":0.006}},"balanced":{"input":0.07,"output":0.22,"cache":{"read":0.005}},"flex":{"input":0.05,"output":0.15,"cache":{"read":0}}},
+  "deepseek-ai/DeepSeek-V4-Flash-0731": {"asap":{"input":0.09,"output":0.18,"cache":{"read":0.02}},"balanced":{"input":0.07,"output":0.14,"cache":{"read":0.02}},"flex":{"input":0.05,"output":0.09,"cache":{"read":0.01}}},
+  "moonshotai/Kimi-K3.1-Pro": {"asap":{"input":1.5,"output":10,"cache":{"read":0.2}},"balanced":{"input":1.2,"output":8,"cache":{"read":0.15}},"flex":{"input":0.7,"output":6,"cache":{"read":0.1}}},
+  "zai-org/GLM-5.3": {"asap":{"input":0.98,"output":3.08,"cache":{"read":0.18}},"balanced":{"input":0.5,"output":2.5,"cache":{"read":0.12}},"flex":{"input":0.4,"output":1.8,"cache":{"read":0.08}}},
+  "zai-org/GLM-5.3-Flash": {"asap":{"input":0.11,"output":0.5,"cache":{"read":0.02}},"balanced":{"input":0.08,"output":0.5,"cache":{"read":0.02}},"flex":{"input":0.07,"output":0.5,"cache":{"read":0.01}}},
+  "moonshotai/Kimi-K3": {"asap":{"input":1.5,"output":10,"cache":{"read":0.2}},"balanced":{"input":1.2,"output":8,"cache":{"read":0.15}},"flex":{"input":0.7,"output":6,"cache":{"read":0.1}}},
+  "google/gemma-4-31B-it": {"asap":{"input":0.4,"output":0.6,"cache":{"read":0.2}},"balanced":{"input":0.12,"output":0.6,"cache":{"read":0.08}},"flex":{"input":0.06,"output":0.3,"cache":{"read":0.02}}},
+  "nvidia/Gemma-4-31B-IT-NVFP4": {"asap":{"input":0.14,"output":0.4,"cache":{"read":0.07}},"balanced":{"input":0.11,"output":0.32,"cache":{"read":0.06}},"flex":{"input":0.07,"output":0.2,"cache":{"read":0.04}}},
+  "thinkingmachines/Inkling-2-Mini": {"asap":{"input":0.08,"output":0.3,"cache":{"read":0.01}},"balanced":{"input":0.07,"output":0.24,"cache":{"read":0.01}},"flex":{"input":0.04,"output":0.15,"cache":{"read":0.007}}},
+  "Amazon-FMR/Ergo": {"asap":{"input":0.9,"output":2.7,"cache":{"read":0.03}},"balanced":{"input":0.82,"output":2.47,"cache":{"read":0.03}},"flex":{"input":0.52,"output":1.55,"cache":{"read":0.03}}},
+  "Qwen/Qwen3.6-35B-A3B": {"flex":{"input":0.05,"output":0.4,"cache":{"read":0.02}}}
+}

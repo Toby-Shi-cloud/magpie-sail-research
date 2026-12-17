@@ -14,7 +14,11 @@
 - **给同一模型指定不同档位。** 例如，把 Kimi 的 ASAP 和 Flex 分别加到路由组，交互对话选 ASAP，后台任务选 Flex。两个成员共用同一套 Sail 凭据，插件会把所选档位写进发给 Sail 的请求。
 - **在 Magpie 里看余额走势。** 插件查询 Sail 余额，由 Magpie 根据历次采样绘图。Sail 返回组织或账号标识时，插件把标识交给 Magpie，用于归并同一账号的多个 Key。
 
-## 模型价格
+## 模型同步与价格
+
+Magpie 刷新模型目录时，插件从 Sail 的 `/v1/models` 获取模型列表、支持的档位和价格。缺价时，插件会查询 [Sail 公开价格表](https://docs.sailresearch.com/pricing.md)，该请求不携带 API Key。刷新失败时，Magpie 可保留上次成功获取的列表。插件也内置了一份离线模型表。
+
+执行 `magpie provider refresh sail-research` 可以手动刷新。如果选不到新模型，请检查 Magpie 供应商设置中对外显示的模型列表。
 
 Magpie 的模型目录可以显示 Sail 公布的输入、缓存命中输入和输出单价，单位为美元／百万 token。固定档位的条目显示对应档位的价格，普通模型显示设置中默认档位的价格。仅支持 Flex 的模型始终显示 Flex 价格。
 
@@ -25,7 +29,7 @@ Magpie 的模型目录可以显示 Sail 公布的输入、缓存命中输入和�
 先在 Sail 控制台创建 API Key，再执行以下命令，在 Magpie 的登录提示中输入 Key。
 
 ```sh
-magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.0.2'
+magpie plugin add 'github:Toby-Shi-cloud/magpie-sail-research#v1.1.0'
 magpie plugin login sail-research
 ```
 
@@ -43,6 +47,6 @@ magpie group add sail-mix models=sail-research/moonshotai/Kimi-K3.1-Pro:asap,sai
 
 **Flex 要求在 Sail 保存响应。** 为了按 ID 取回结果，插件会发送 `background: true` 和 `store: true`，即使客户端显式传了 `store: false`。如果你的数据要求禁止服务端保存响应，请避开 Flex，包括默认设置下的普通模型。ASAP 和 Balanced 会透传 `store: false`；实际数据保留规则由 Sail 决定。
 
-插件从 Magpie 的凭据接口取得当前账号的 API Key，用它向 `https://api.sailresearch.com` 发送推理请求和余额查询。推理请求包含客户端交给模型的消息、附件内容和工具参数（如有）。插件拒绝 HTTP 重定向，源码中没有遥测上报，也没有自行把 Key 或对话写入文件的逻辑。Magpie 自身的凭据保存和请求历史由宿主管理。
+插件从 Magpie 的凭据接口取得当前账号的 API Key，用它向 `https://api.sailresearch.com` 查询模型列表和余额、发送推理请求。推理请求包含客户端交给模型的消息、附件内容和工具参数（如有）。插件拒绝 HTTP 重定向，源码中没有遥测上报，也没有自行把 Key 或对话写入文件的逻辑。Magpie 自身的凭据保存和请求历史由宿主管理。
 
 [请求转发与档位处理](./provider.js) · [认证与余额查询](./api.js) · [协议转换中间件](./storage.middleware.js) · [MIT 许可证](./LICENSE)
