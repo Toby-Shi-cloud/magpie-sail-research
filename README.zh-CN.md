@@ -45,7 +45,9 @@ magpie group add sail-mix models=sail-research/moonshotai/Kimi-K3.1-Pro:asap,sai
 
 ## 安全与数据处理
 
-**Flex 要求在 Sail 保存响应。** 为了按 ID 取回结果，插件会发送 `background: true` 和 `store: true`，即使客户端显式传了 `store: false`。如果你的数据要求禁止服务端保存响应，请避开 Flex，包括默认设置下的普通模型。ASAP 和 Balanced 会透传 `store: false`；实际数据保留规则由 Sail 决定。
+**Flex 通过 ID 从 Sail 取回后台响应。** 插件会发送 `background: true` 和 `store: true`，即使客户端显式传了 `store: false`。如果你的数据要求禁止服务端提供可供后续取回的响应，请避开 Flex，包括 Flex 为默认档位时的普通模型。
+
+ASAP 和 Balanced 会透传 `store: false`。根据 [Sail Responses API 文档](https://docs.sailresearch.com/api-reference/responses-api/create-a-response#body-store)，`store` 是兼容参数；`false` 不会关闭处理请求、重试、轮询或幂等所需的临时数据处理。档位和该参数都不能保证服务端完全不保存数据。请根据工作负载的数据要求核对 Sail 的[数据处理与保留条款](https://docs.sailresearch.com/dpa#8-storage-deletion-and-retention)。
 
 插件从 Magpie 的凭据接口取得当前账号的 API Key，用它向 `https://api.sailresearch.com` 查询模型列表和余额、发送推理请求。推理请求包含客户端交给模型的消息、附件内容和工具参数（如有）。插件拒绝 HTTP 重定向，源码中没有遥测上报，也没有自行把 Key 或对话写入文件的逻辑。Magpie 自身的凭据保存和请求历史由宿主管理。
 

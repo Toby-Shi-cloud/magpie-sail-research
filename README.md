@@ -45,7 +45,9 @@ magpie group add sail-mix models=sail-research/moonshotai/Kimi-K3.1-Pro:asap,sai
 
 ## Security and data handling
 
-**Flex stores the response at Sail.** To retrieve it by ID, the plugin sends `background: true` and `store: true`, overriding an explicit `store: false` from the client. If your data policy prohibits server-side response storage, avoid Flex, including unpinned models while Flex is the default. ASAP and Balanced forward `store: false` to Sail. Sail determines the actual retention policy.
+**Flex retrieves a background response from Sail by ID.** The plugin sends `background: true` and `store: true`, overriding an explicit `store: false` from the client. If your data policy prohibits server-side response retrieval, avoid Flex, including unpinned models while Flex is the default.
+
+ASAP and Balanced forward `store: false` to Sail. According to [Sail's Responses API documentation](https://docs.sailresearch.com/api-reference/responses-api/create-a-response#body-store), `store` is a compatibility parameter; `false` does not disable temporary data handling needed for processing, retries, polling or idempotency. Neither the tier nor this flag is a guarantee of zero server-side storage. Check Sail's [data processing and retention terms](https://docs.sailresearch.com/dpa#8-storage-deletion-and-retention) against your workload's requirements.
 
 The plugin gets the current account’s key from Magpie’s credential interface and sends model list queries, inference requests and balance queries to `https://api.sailresearch.com`. Inference requests include the messages, attachment content and tool arguments supplied to the model. The plugin rejects HTTP redirects. Its code does not send telemetry or write keys or conversations to files. Magpie manages its own credential storage and request history.
 
